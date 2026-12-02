@@ -27,7 +27,7 @@
     },
     "android": {
       "package": "com.loothollow.app",
-      "versionCode": 61,
+      "versionCode": 62,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#150a26"
