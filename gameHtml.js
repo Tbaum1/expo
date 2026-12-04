@@ -1370,10 +1370,11 @@ button{-webkit-appearance:none;-moz-appearance:none;appearance:none;}
   function worldTint(){return TINTS[(((world%25)+25)%25)%TINTS.length];}
   // Machine-side characters load from local transparent PNGs (assets/raccoon.png + assets/foe.png) via the img tags in the machine markup; they hide themselves if the files are not present yet.
 
-  let coins=store.get('ll_coins',500),spins=store.get('ll_spins',50),shields=store.get('ll_shields',0);
+  const START_SPINS=200; // spins a brand-new player starts with (shown x1000 in the UI). Was 50 before build 64.
+  let coins=store.get('ll_coins',500),spins=store.get('ll_spins',START_SPINS),shields=store.get('ll_shields',0);
   // Early-game pity: a brand-new player never sees more than EARLY_MISS_MAX non-paying spins in a row during their first EARLY_SPINS spins. Existing saves (any progress) skip it.
   const EARLY_SPINS=60,EARLY_MISS_MAX=2;
-  let earlySpins=store.get('ll_early',(store.get('ll_tb',0)>0||store.get('ll_world',0)>0||store.get('ll_spins',50)!==50)?9999:0),earlyMiss=store.get('ll_earlym',0);
+  let earlySpins=store.get('ll_early',(store.get('ll_tb',0)>0||store.get('ll_world',0)>0||store.get('ll_spins',START_SPINS)!==START_SPINS)?9999:0),earlyMiss=store.get('ll_earlym',0);
   let treeLvl=store.get('ll_treeLvl',1),treeXP=store.get('ll_treeXP',0),treeBucket=store.get('ll_treeBucket',0),treeTs=store.get('ll_treeTs',Date.now()),treeWater=store.get('ll_treeWater',5),treeWaterDay=store.get('ll_treeWaterDay','');
   let racLvl=store.get('ll_racLvl',1),racXP=store.get('ll_racXP',0);
   let troS=store.get('ll_troS',{}),troC=store.get('ll_troC',{}),proF=store.get('ll_proF',{});if(!proF.since)proF.since=Date.now();if(!troS||typeof troS!=='object')troS={};if(!troC||typeof troC!=='object')troC={};if(!proF||typeof proF!=='object')proF={};
@@ -1587,7 +1588,7 @@ button{-webkit-appearance:none;-moz-appearance:none;appearance:none;}
   // Fallback only. The native shell injects the real version/build straight out
   // of app.json and calls lhSetVersion(), so the label can never drift from the
   // store listing again. Injection lands after parse, hence the setter.
-  var APP_VERSION='1.0.10 (63)';
+  var APP_VERSION='1.0.10 (64)';
   window.lhSetVersion=function(v){if(v)APP_VERSION=v;var el=document.getElementById('appVersion');if(el)el.textContent='v'+APP_VERSION;};
   window.lhSetVersion(window.LH_APP_VERSION||'');
   // ===== Real-money gem packs + native money bridge (ads + IAP). =====
@@ -2061,6 +2062,8 @@ button{-webkit-appearance:none;-moz-appearance:none;appearance:none;}
     var raw=window.__lhCodeRaw||'';
     if(r&&r.ok&&CODE_OK_REWARDS.indexOf(r.reward)>=0){
       if(codeUsedMap()[raw]){codeSay('You already used this code on this device.',true);return;}
+      // The server says this device already redeemed this code (e.g. after a reinstall or cleared data): do not grant again.
+      if(r.repeat){codeMarkUsed(raw,r.reward);codeSay('You already used this code on this device.',true);return;}
       codeMarkUsed(raw,r.reward);$('codeModal').classList.remove('show');
       window.LH_onPurchase(r.reward,true,true);return;}
     var e=r&&r.err,msg='Could not check the code. Check your connection and try again.';

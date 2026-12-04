@@ -77,10 +77,39 @@ async function getInstallId() {
     return v;
   } catch (e) { return 'tmp' + Math.random().toString(36).slice(2, 14); }
 }
+// Device id for promo codes. The per-install id above is new after every reinstall or "clear data", which let one
+// player redeem a shared code again. The Android ID stays the same on a device across reinstalls and data clears (it only
+// changes on a factory reset), so the server sees the same player. It is sent hashed, never raw. If it is unavailable
+// (iOS, or the module is missing) we fall back to the per-install id.
+let LhApplication = null;
+try { LhApplication = require('expo-application'); } catch (e) { LhApplication = null; }
+function lhHash53(str, seed) {
+  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+function getDeviceCodeId() {
+  try {
+    if (Platform.OS === 'android' && LhApplication && typeof LhApplication.getAndroidId === 'function') {
+      const a = LhApplication.getAndroidId();
+      if (typeof a === 'string' && a.length >= 8) {
+        const k = 'lh-codes:' + a;
+        return 'd' + lhHash53(k, 11) + lhHash53(k, 29) + lhHash53(k, 47);
+      }
+    }
+  } catch (e) { /* fall through to the install id */ }
+  return null;
+}
 async function redeemOwnCode(code) {
   let res = { ok: false, err: 'network' };
   try {
-    const id = await getInstallId();
+    const id = getDeviceCodeId() || (await getInstallId());
     const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = ctl ? setTimeout(() => ctl.abort(), 15000) : null;
     const r = await fetch(CODES_URL, {
