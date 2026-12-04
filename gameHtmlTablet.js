@@ -1593,7 +1593,7 @@ button{-webkit-appearance:none;-moz-appearance:none;appearance:none;}
   // Fallback only. The native shell injects the real version/build straight out
   // of app.json and calls lhSetVersion(), so the label can never drift from the
   // store listing again. Injection lands after parse, hence the setter.
-  var APP_VERSION='1.0.10 (61)';
+  var APP_VERSION='1.0.10 (63)';
   window.lhSetVersion=function(v){if(v)APP_VERSION=v;var el=document.getElementById('appVersion');if(el)el.textContent='v'+APP_VERSION;};
   window.lhSetVersion(window.LH_APP_VERSION||'');
   // ===== Real-money gem packs + native money bridge (ads + IAP). =====
@@ -1755,7 +1755,11 @@ button{-webkit-appearance:none;-moz-appearance:none;appearance:none;}
   // Build-cost ramp: x4 at the first world of a realm rising in a straight line to x11 at its world 250.
   // Players who already existed when this shipped keep x1 on every world they had reached in Realm I (costGF).
   let costGF=store.get('ll_costGF',null);if(typeof costGF!=='number'||!(costGF>=0))costGF=(world>0||totBuild>0)?world+1:0;
-  function buildRamp(w){if(realmOf(w)===0&&w<costGF)return 1;return 4+7*Math.min(rwOf(w),250)/250;}
+  // New-player on-ramp (Realm I only): the first village costs 10% of the normal ramp (x0.4 instead of x4), rising in a
+  // straight line back to the normal ramp at world EARLY_W. World EARLY_W onward and every later realm are unchanged.
+  const EARLY_W=6,EARLY_F0=0.10;
+  function earlyRamp(w){return (realmOf(w)===0&&w<EARLY_W)?EARLY_F0+(1-EARLY_F0)*w/EARLY_W:1;}
+  function buildRamp(w){if(realmOf(w)===0&&w<costGF)return 1;return (4+7*Math.min(rwOf(w),250)/250)*earlyRamp(w);}
   function buildCost(){return Math.round(BUILD_BASE*econPow(0)*buildMult()*worldCostMult()*buildRamp(world)*COINX);}
   function villageSum(){return village.reduce((a,b)=>a+b,0);}
   function worldItems(){if(B3_ART&&world>=500&&world<750)return WORLD_ITEMS3[(world-500)%25];return WORLD_ITEMS[vreg()];}
