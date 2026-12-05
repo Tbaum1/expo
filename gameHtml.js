@@ -612,6 +612,15 @@ export const GAME_HTML = `<!DOCTYPE html>
   .vdio .vbdg .vcst{font-size:11px;font-weight:800;color:#ffd76e;line-height:1;text-shadow:0 1px 3px #000,0 0 6px #000;}
   .vdio .vbdg.cant .vcst{color:#cfc2e6;}
   .vdoneBtn{margin:0 0 12px;width:100%;}
+  /* ---- rival damage: a damaged building keeps its stars but must be repaired before it can be upgraded ---- */
+  .vcard.dmg{border-color:#ff7a5c;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 0 9px rgba(255,110,80,.55);} .vcard.dmg .vc{color:#ffb39f;}
+  .dmg .pcimg{filter:grayscale(.85) brightness(.6) sepia(.25)!important;}
+  .vrow.dmg{border-color:#ff7a5c;} .vrow .vrd{font-size:11px;line-height:1.3;color:#ffb39f;font-weight:600;margin-top:2px;}
+  .vrow .vfix{background:linear-gradient(180deg,#ffb38a,#f0703a);color:#4a1503;box-shadow:0 3px 0 #a8431a;}
+  .vdio .vbdg.dmg{border-color:#ff7a5c;background:rgba(70,16,8,.62);} .vdio .vbdg.dmg .vcst{color:#ffb39f;}
+  .vdio .vbdg.dmg::before{content:'🔧';position:absolute;left:-8px;top:-11px;font-size:13px;line-height:1;filter:drop-shadow(0 1px 2px #000);}
+  .rdToast{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:90;width:max-content;max-width:86%;background:rgba(26,16,48,.96);border:2px solid var(--gold);border-radius:14px;padding:10px 14px;color:#fff;font-family:'Fredoka';font-weight:600;font-size:13px;line-height:1.35;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .25s ease;}
+  .rdToast.show{opacity:1;}
   .vrow{display:flex;align-items:center;gap:11px;background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.1);border-radius:13px;padding:10px 11px;margin-bottom:8px;}
   .vrow.max{border-color:var(--teal);}
   .vrow .vri{font-size:28px;width:36px;text-align:center;} .vrow .vrb{flex:1;} .vrow .vrn{font-size:13px;font-weight:700;} .vrow .vrs{font-size:13px;color:var(--gold);letter-spacing:1px;}
@@ -1267,6 +1276,7 @@ button{-webkit-appearance:none;-moz-appearance:none;appearance:none;}
       <div class="faqq">🐾 Pets & 🦴 treats</div><div class="faqa">Unlocked by completing card sets and by milestones in later Realms. Only one pet is active at a time, and you choose it on the Pets screen. Feed your pet 🦴 Treats to keep it awake — an awake pet gives a steady bonus such as extra coins. Energy tops up to 12 hours; when it's full the Feed button locks so you never waste treats.</div>
       <div class="faqq">👥 Rivals and 🔥 Nemesis</div><div class="faqa">Open the Rivals list and STRIKE or RAID any rival for coins (costs spins). Keep hitting one to topple their lair for a spin reward; the toughest becomes your Nemesis — beat them in a duel for bonus dust and coins. In a duel, pick a move each round: Dodge beats Smash, Read beats Feint, Pierce beats Guard. Win 2 of 3 rounds to topple them. Rivals strike back, so keep Shields and Defenses up. Each Realm brings a new set of rivals.</div>
       <div class="faqq">🧱 Defenses</div><div class="faqa">Place defenses on your lair from the Defenses menu. 🪤 Snare Traps each have about a 22% chance to fully block a raid. 🧱 Barricades each cut coins lost to a raid by 25%. 🐕 Watch-Beasts each have about a 25% chance to claw back half of a raid. Their price grows with your building costs.</div>
+      <div class="faqq">🧨 Rival Rampage</div><div class="faqa">During a Rival Rampage event your Nemesis may damage one building while you are away. A damaged building keeps its stars, but it cannot be upgraded until you repair it in the Village Shop. Shields, Snare Traps and block cards can stop the hit. Land an attack or win a duel against that rival to repair it for free, or to win your repair coins back. Only one building can be damaged at a time, at most once a day, and your early villages are never touched.</div>
       <div class="faqq">👑 Realms, Wardens & Crowns</div><div class="faqa">Your adventure is split into Realms, each one a long run of worlds. At the end of a Realm a Warden waits for you in a duel: win 3 rounds before you lose 3 to claim the Realm Crown. No spins needed, and you can try again for free. The Crown opens the next Realm. When you cross, your coins carry over at the same value, but building costs and prizes reset to that Realm's scale, and you meet new rivals.</div>
       <div class="faqq">🎰 Spins refill over time</div><div class="faqa">Your spins slowly refill on their own — even while the game is closed — up to a cap, so there are always some waiting when you come back.</div>
       <div class="faqq">📺 Free spins, 🎁 Daily & 🎡 Wheel</div><div class="faqa">Top up faster: watch free-spin offers, claim a daily reward that grows each day, and spin the daily Fortune Wheel for coins, spins or gems.</div>
@@ -1401,6 +1411,13 @@ button{-webkit-appearance:none;-moz-appearance:none;appearance:none;}
   let crowns=store.get('ll_crowns',0),wardenWon=store.get('ll_wardenWon',[]),boostD=store.get('ll_boostD',0),boostN=store.get('ll_boostN',0),hallOfRivals=store.get('ll_hall',[]),pShieldMs=store.get('ll_pshield',0);
   if(typeof crowns!=='number')crowns=0;if(!Array.isArray(wardenWon))wardenWon=[];if(!Array.isArray(hallOfRivals))hallOfRivals=[];
   let nemesisId=store.get('ll_nem',null);
+  // Rival damage ("damaged, not destroyed", Dec 2026). rdDmg = index of the one damaged building (-1 none), rdBy = the rival
+  // who did it, rdDay = day of the last attempt (one a day), rdOwed = repair coins a revenge hit wins back, rdSeen = last time
+  // the game was on screen (used to tell that the player has been away).
+  let rdDmg=store.get('ll_rdDmg',-1),rdBy=store.get('ll_rdBy',null),rdDay=store.get('ll_rdDay',''),rdOwed=store.get('ll_rdOwed',null),rdSeen=store.get('ll_rdSeen',0),rdAway=0,rdAwayAt=0;
+  if(typeof rdDmg!=='number'||rdDmg<0||rdDmg>4||!(village[rdDmg]>=1&&village[rdDmg]<5))rdDmg=-1;
+  if(!rdOwed||typeof rdOwed!=='object'||!(rdOwed.amt>0))rdOwed=null;
+  if(typeof rdSeen!=='number')rdSeen=0;
   let defense=store.get('ll_def',[null,null,null]);
   let activeEvents=store.get('ll_aev',[]);
   let lastLoginDay=store.get('ll_loginDay',-1);
@@ -1656,6 +1673,8 @@ button{-webkit-appearance:none;-moz-appearance:none;appearance:none;}
     document.getElementById('lhResetNo').onclick=function(){o.remove();};
     g.onclick=function(){if(!armed){armed=true;g.textContent='Tap again to erase forever';return;}g.disabled=true;g.textContent='Erasing...';lhResetRun();};};
   document.addEventListener('visibilitychange',function(){if(document.hidden){try{if(typeof save==='function')save();}catch(e){}cloudPush(true);}});
+  setInterval(function(){try{if(!document.hidden){rdTick();rdTry();}}catch(e){}},5000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(function(){try{rdTick();rdTry();}catch(e){}},1500);});
   document.addEventListener('pagehide',function(){try{if(typeof save==='function')save();}catch(e){}cloudPush(true);});
   setInterval(function(){try{if(typeof save==='function')save();}catch(e){}cloudPush(false);},120000);
   var _pendingAd=-1,pendingGemPack=null;
@@ -1701,6 +1720,8 @@ button{-webkit-appearance:none;-moz-appearance:none;appearance:none;}
     // --- WEEKEND MARQUEE (Fri-Sun, 3 days, best haul; lore + seasonal, chosen by week) ---
     nemesisWar:{name:'Nemesis War',icon:'🔥',kind:'progress',metric:'quest',tier:'weekend',blurb:'Weekend war! Attacks, raids and builds all rally the cause.',
       rungs:[{at:22,i:'🪙',t:'10,000 coins',f:()=>(coins+=evBonus(10000))},{at:62,i:'🎰',t:'70,000 spins',f:()=>spins+=70},{at:118,i:'🧪',t:'1,400 dust',f:()=>{cardState.dust=(cardState.dust||0)+1400;}},{at:185,i:'💎',t:'160 gems',f:()=>gems+=160},{at:252,i:'🔮',t:'60K coins +240💎',f:()=>{(coins+=evBonus(60000));gems+=240;}}]},
+    rivalRampage:{name:'Rival Rampage',icon:'🧨',kind:'progress',metric:'attacks',tier:'weekend',blurb:'Your Nemesis is on the prowl! While you are away they may damage one building. Shields block it. Strike back to repair it free and climb the ladder.',
+      rungs:[{at:2,i:'🛡️',t:'3 shields',f:()=>addShields(3)},{at:5,i:'🎰',t:'40,000 spins',f:()=>spins+=40},{at:10,i:'🪙',t:'10,000 coins',f:()=>(coins+=evBonus(10000))},{at:18,i:'💎',t:'60 gems',f:()=>gems+=60},{at:30,i:'🔮',t:'40K coins +120💎',f:()=>{(coins+=evBonus(40000));gems+=120;}}]},
     raccoonRally:{name:'Raccoon Rally',icon:'🦝',kind:'progress',metric:'points',tier:'weekend',blurb:'The whole hollow spins together this weekend. Rally big!',
       rungs:[{at:930,i:'🪙',t:'12,000 coins',f:()=>(coins+=evBonus(12000))},{at:2570,i:'🎰',t:'80,000 spins',f:()=>spins+=80},{at:4900,i:'🛡️',t:'8 shields',f:()=>addShields(8)},{at:7700,i:'💎',t:'180 gems',f:()=>gems+=180},{at:10500,i:'🔮',t:'80K coins +260💎',f:()=>{(coins+=evBonus(80000));gems+=260;}}]},
     frogFeast:{name:"Frog King's Feast",icon:'🐸',kind:'progress',metric:'collect',tier:'weekend',blurb:'A weekend feast of chests. Open, collect, gorge on rewards.',
@@ -1722,6 +1743,13 @@ button{-webkit-appearance:none;-moz-appearance:none;appearance:none;}
       rungs:[{at:22,i:'✨',t:'1,000 dust',f:()=>{cardState.dust=(cardState.dust||0)+1000;}},{at:60,i:'💎',t:'180 gems',f:()=>gems+=180},{at:115,i:'🎰',t:'68,000 spins',f:()=>spins+=68},{at:175,i:'🔮',t:'3,000 dust +300💎',f:()=>{cardState.dust=(cardState.dust||0)+3000;gems+=300;}}]}
   };
   // Baked event config (events.json can override any of these at runtime).
+  // Rival damage settings. events.json can override them in config.rivalDamage (no new build needed):
+  //   mode: 'off' | 'event' (only while the Rival Rampage event is live) | 'always'
+  //   repair: repair price as a share of the damaged building's last star   fromWorld: villages before this one are exempt
+  //   chance: chance of an attempt when the player returns (one attempt a day at most)   awayMin: minutes away that count as a return
+  const RD_DEFAULT={mode:'event',repair:0.35,fromWorld:10,chance:0.6,awayMin:60};
+  function rdSanit(o){if(!o||typeof o!=='object')return RD_DEFAULT;var num=function(v,lo,hi,d){return (typeof v==='number'&&v>=lo&&v<=hi)?v:d;};
+    return {mode:(['off','event','always'].indexOf(o.mode)>=0?o.mode:RD_DEFAULT.mode),repair:num(o.repair,0.05,1,RD_DEFAULT.repair),fromWorld:Math.floor(num(o.fromWorld,0,1000,RD_DEFAULT.fromWorld)),chance:num(o.chance,0,1,RD_DEFAULT.chance),awayMin:num(o.awayMin,5,1440,RD_DEFAULT.awayMin)};}
   const EVT_CFG_DEFAULT={
     anchors:['treasure','deeds'],
     rotating:['attackMad','raidMad','cardsBoom','villageMania','vikingQuest','collectRush','spinFever','tripleTrouble','gemDig','coinStorm','starRush'],
@@ -1782,7 +1810,8 @@ button{-webkit-appearance:none;-moz-appearance:none;appearance:none;}
   function boostTick(){var d=locDay(Date.now());if(d!==boostD){boostD=d;boostN=0;}boostN++;}
   // Realm Crown: +3% coin wins (stacking, permanent) and +10 spin cap each.
   function crownMult(){return 1+0.03*crowns;}
-  function feedBank(a){if(a>0)earnSinceRaid+=a;pig=Math.min(pigCap(),pig+Math.round(a*0.25*(activePet==='bear'?1+0.3*petPow():1)*((typeof CP==='function')?CP().bankMult:1)));}
+  const BANK_RATE=0.10; // share of every coin gain that also goes into the Bank (was 0.25 before Dec 5 2026)
+  function feedBank(a){if(a>0)earnSinceRaid+=a;pig=Math.min(pigCap(),pig+Math.round(a*BANK_RATE*(activePet==='bear'?1+0.3*petPow():1)*((typeof CP==='function')?CP().bankMult:1)));}
   // Event coin rewards are paid x2 (EVT_COIN_MULT) so a ladder rung is worth a few minutes of play.
   const EVT_COIN_MULT=2;
   function evBonus(x){return Math.round(bonus(x)*EVT_COIN_MULT);}
@@ -1823,6 +1852,38 @@ button{-webkit-appearance:none;-moz-appearance:none;appearance:none;}
   function rivalAvatar(r){if(r&&r.u)return '<img class="rface" src="'+r.u+'" alt="">';var c=(r&&r.img&&typeof cardById==='function')?cardById(r.img):null;return c?('<img class="rface" src="'+cardThumb(c)+'" data-f="'+c.u+'" loading="lazy" alt="">'):('<span class="rfaceEmo">'+(r?r.f:'')+'</span>');}
   function recomputeNemesis(){if(nemesisId&&rs(nemesisId).g>0)return;let best=null,bg=NEM_THRESH-1;RIVALS.forEach(r=>{const s=rs(r.n);if(s.g>bg){bg=s.g;best=r.n;}});nemesisId=best;}
   function nemesisRival(){return nemesisId?RIVALS.find(r=>r.n===nemesisId):null;}
+  // ===== RIVAL DAMAGE =====
+  function rdCfg(){return (EVT_CFG&&EVT_CFG.rd)||RD_DEFAULT;}
+  function rdOn(){var c=rdCfg();return c.mode==='always'||(c.mode==='event'&&evtActive('rivalRampage'));}
+  function rdCost(){if(rdDmg<0)return 0;return Math.max(1,Math.round(buildCost()*(1+0.18*Math.max(0,village[rdDmg]-1))*rdCfg().repair));}
+  function rdName(){var it=worldItems()[rdDmg];return (it&&it.n)?it.n:'building';}
+  function rdToast(h){var e=$('rdToast');if(!e){e=document.createElement('div');e.id='rdToast';e.className='rdToast';document.body.appendChild(e);}e.innerHTML=h;e.classList.add('show');clearTimeout(rdToast._t);rdToast._t=setTimeout(function(){e.classList.remove('show');},4500);}
+  function rdRefresh(){try{if(villageShopLive())renderVillageList();}catch(e){}try{vPaint();}catch(e){}save();render();}
+  // pay to repair the damaged building; the coins are owed back by the rival who did it
+  function rdRepair(){if(rdDmg<0)return;var c=rdCost();if(coins<c){haptic(8);return;}var nm=rdName();coins-=c;rdOwed={n:rdBy,amt:c};rdDmg=-1;sPop();haptic(20);
+    rdToast('🔧 '+nm+' repaired. Strike back at '+rdOwed.n+' to win your '+fmt(c)+' coins back.');rdRefresh();}
+  // a landed attack or a duel win against the rival who did it: free repair, or the repair coins come back
+  function rdAvenge(n){if(!n)return;
+    if(rdDmg>=0&&rdBy===n){var nm=rdName();rdDmg=-1;rdToast('🔧 Payback! Your '+nm+' is repaired for free.');rdRefresh();return;}
+    if(rdOwed&&rdOwed.n===n){var a=rdOwed.amt;rdOwed=null;coins+=a;rdToast('💰 Payback! '+n+' pays back your '+fmt(a)+' repair coins.');save();render();}}
+  // called every few seconds while the game is on screen, and when it comes back to the front
+  function rdTick(){var now=Date.now();if(rdSeen>0&&now-rdSeen>=rdCfg().awayMin*60000){rdAway=Math.max(rdAway,now-rdSeen);rdAwayAt=now;}rdSeen=now;}
+  function rdTry(){if(rdAway<=0)return;
+    if(!rdOn()){if(Date.now()-rdAwayAt>120000)rdAway=0;return;}        // the event list can arrive a moment after launch
+    if(busy||overlayOpen())return;                                       // wait for a quiet moment
+    rdAway=0;var c=rdCfg(),nem=nemesisRival();
+    if(world<c.fromWorld||!nem||rdDmg>=0||rdDay===todayStr()||villageSum()>=ITEMS*STARS)return;
+    var cand=[],i;for(i=0;i<ITEMS;i++)if(village[i]>=1&&village[i]<STARS)cand.push(i);   // a 5-star or empty spot is never touched
+    if(!cand.length||Math.random()>=c.chance)return;
+    rdDay=todayStr();var how='';
+    if(activePet==='tortoise'&&Math.random()<0.30*petPow())how=PETS.tortoise.name+' chased them off';
+    else if(snareBlocks())how='Your Snare Trap caught them';
+    else if(cardRaidBlock())how='Your cards turned them away';
+    else if(shields>0){shields--;how='A shield stopped them (−1 shield)';}
+    if(how){tcnt('bl');sPop();haptic(20);save();popup('🛡️','Blocked!',nem.n+' came for your village while you were away. '+how+'.','Nice');return;}
+    rdDmg=cand[Math.floor(Math.random()*cand.length)];rdBy=nem.n;addGrudge(nem.n,1);var nm=rdName(),rc=rdCost();
+    sHit();haptic([0,60,40,60]);try{screenShake();}catch(e){}try{if(villageShopLive())renderVillageList();vPaint();}catch(e){}save();
+    popup('🔥',nm+' damaged!',nem.n+' hit your village while you were away. Your <b>'+nm+'</b> keeps its stars, but it cannot be upgraded until it is repaired.<br><br>Repair it in the Village Shop for <b>'+fmt(rc)+'</b> coins, or strike back: an attack or a duel win against '+nem.n+' repairs it for free.','OK');}
   function addGrudge(n,amt){const s=rs(n);s.g=Math.max(0,s.g+amt);recomputeNemesis();}
   function duelStage(g){return g>=10?3:(g>=7?2:1);}
   function duelName(st){return st>=3?'Showdown':(st>=2?'Feud':'Grudge');}
@@ -3002,7 +3063,8 @@ function evtFetchRemote(){
         rotating: Array.isArray(c.rotating)&&c.rotating.length?c.rotating.filter(function(k){return typeof k==='string';}):EVT_CFG_DEFAULT.rotating,
         drawPerDay: (typeof c.drawPerDay==='number'&&c.drawPerDay>=1&&c.drawPerDay<=6)?Math.floor(c.drawPerDay):EVT_CFG_DEFAULT.drawPerDay,
         weekendThemes: Array.isArray(c.weekendThemes)&&c.weekendThemes.length?c.weekendThemes.filter(function(k){return typeof k==='string';}):EVT_CFG_DEFAULT.weekendThemes,
-        weeklongThemes: Array.isArray(c.weeklongThemes)&&c.weeklongThemes.length?c.weeklongThemes.filter(function(k){return typeof k==='string';}):EVT_CFG_DEFAULT.weeklongThemes
+        weeklongThemes: Array.isArray(c.weeklongThemes)&&c.weeklongThemes.length?c.weeklongThemes.filter(function(k){return typeof k==='string';}):EVT_CFG_DEFAULT.weeklongThemes,
+        rd: rdSanit(c.rivalDamage)
       };
       var defs={};
       if(j.defs&&typeof j.defs==='object'){var kk;for(kk in j.defs){var d=j.defs[kk];if(!d||typeof d!=='object')continue;
@@ -3179,7 +3241,7 @@ function dailyMilestone(st){var M={14:function(){gems+=100;freezes=Math.min(2,fr
 /* ==== VILLAGE COMPLETE SPLASH ==== */
 var _vcFire=null;
 /* ==== end ==== */
-function save(){try{petBackup();}catch(e){}try{if(typeof secCheck==='function'){proF.seen=Date.now();secCheck();}}catch(e){}const m={ll_crowns:crowns,ll_wardenWon:wardenWon,ll_boostD:boostD,ll_boostN:boostN,ll_hall:hallOfRivals,ll_pshield:pShieldMs,ll_costGF:costGF,ll_coins:coins,ll_spins:spins,ll_shields:shields,ll_world:world,ll_tier:tier,ll_prog:progress,ll_tb:totBuild,ll_tt:totTier,ll_pig:pig,ll_esr:earnSinceRaid,ll_last:lastClaim,ll_streak:streak,ll_evtS:evtStart,ll_evtP:evtPoints,ll_evtC:evtClaimed,ll_rev:revenge,ll_mute:muted,ll_bet:betIdx,ll_early:earlySpins,ll_earlym:earlyMiss,ll_relics:relicsOwned,ll_sets:setsDone,ll_pets:petsOwned,ll_active:activePet,ll_rivals2:rivalState,ll_nem:nemesisId,ll_def:defense,ll_aev:activeEvents,ll_loginDay:lastLoginDay,ll_gold:goldOwned,ll_goldsets:goldSetsDone,ll_jok:jokers,ll_treats:treats,ll_awake:petAwake,ll_petlvl:petLvl,ll_petxp:petXP,ll_special:specialWorld,ll_gems:gems,ll_firstbuy:firstBuy,ll_charge:charge,ll_frenzy:frenzy,ll_regenAnchor:regenAnchor,ll_village:village,ll_adW:adWatches,ll_adDay:adDay,ll_wheelday:wheelDay,ll_wheelextra:wheelExtra,ll_treeLvl:treeLvl,ll_treeXP:treeXP,ll_treeBucket:treeBucket,ll_treeTs:treeTs,ll_treeWater:treeWater,ll_treeWaterDay:treeWaterDay,ll_racLvl:racLvl,ll_racXP:racXP,ll_wheelJackLvl:wheelJackLvl,ll_cards:cardState,ll_chal:chalState,ll_skin:skinSel,ll_skinOwned:skinOwned,ll_pass:passState,ll_seenReveal:seenReveal,ll_freezes:freezes,ll_lastms:lastClaimMs,ll_msdone:msDone,ll_troS:troS,ll_troC:troC,ll_proF:proF};store.setMany(m);}
+function save(){try{petBackup();}catch(e){}try{if(typeof secCheck==='function'){proF.seen=Date.now();secCheck();}}catch(e){}const m={ll_crowns:crowns,ll_wardenWon:wardenWon,ll_boostD:boostD,ll_boostN:boostN,ll_hall:hallOfRivals,ll_pshield:pShieldMs,ll_costGF:costGF,ll_coins:coins,ll_spins:spins,ll_shields:shields,ll_world:world,ll_tier:tier,ll_prog:progress,ll_tb:totBuild,ll_tt:totTier,ll_pig:pig,ll_esr:earnSinceRaid,ll_last:lastClaim,ll_streak:streak,ll_evtS:evtStart,ll_evtP:evtPoints,ll_evtC:evtClaimed,ll_rev:revenge,ll_mute:muted,ll_bet:betIdx,ll_early:earlySpins,ll_earlym:earlyMiss,ll_relics:relicsOwned,ll_sets:setsDone,ll_pets:petsOwned,ll_active:activePet,ll_rivals2:rivalState,ll_nem:nemesisId,ll_rdDmg:rdDmg,ll_rdBy:rdBy,ll_rdDay:rdDay,ll_rdOwed:rdOwed,ll_rdSeen:rdSeen,ll_def:defense,ll_aev:activeEvents,ll_loginDay:lastLoginDay,ll_gold:goldOwned,ll_goldsets:goldSetsDone,ll_jok:jokers,ll_treats:treats,ll_awake:petAwake,ll_petlvl:petLvl,ll_petxp:petXP,ll_special:specialWorld,ll_gems:gems,ll_firstbuy:firstBuy,ll_charge:charge,ll_frenzy:frenzy,ll_regenAnchor:regenAnchor,ll_village:village,ll_adW:adWatches,ll_adDay:adDay,ll_wheelday:wheelDay,ll_wheelextra:wheelExtra,ll_treeLvl:treeLvl,ll_treeXP:treeXP,ll_treeBucket:treeBucket,ll_treeTs:treeTs,ll_treeWater:treeWater,ll_treeWaterDay:treeWaterDay,ll_racLvl:racLvl,ll_racXP:racXP,ll_wheelJackLvl:wheelJackLvl,ll_cards:cardState,ll_chal:chalState,ll_skin:skinSel,ll_skinOwned:skinOwned,ll_pass:passState,ll_seenReveal:seenReveal,ll_freezes:freezes,ll_lastms:lastClaimMs,ll_msdone:msDone,ll_troS:troS,ll_troC:troC,ll_proF:proF};store.setMany(m);}
 
   function render(){racRender();try{petShieldTick();}catch(e){}
     setCoins(); $('spins').textContent=fmt(spins*1000); $('shields').textContent=shields; $('gems').textContent=fmt(gems); $('rating').textContent='⭐ '+fmt(rating());
@@ -3310,8 +3372,9 @@ function save(){try{petBackup();}catch(e){}try{if(typeof secCheck==='function'){
       v.els[i].style.display=show?'block':'none';
       v.shs[i].style.display=show?'block':'none';
       if(show&&!_vbusy[i])vSetFrame(v.els[i],vFrame(rg,i,lv),VCELL);
-      var b=v.bdg[i];b.style.display=maxed?'none':'block';
-      if(!maxed){var c=itemCost(i);b.classList.toggle('cant',coins<c);
+      var dm=(i===rdDmg),bf=(rg>=5?b2Filter(rg):'');v.els[i].style.filter=dm?((bf?bf+' ':'')+'grayscale(.85) brightness(.6) sepia(.25)'):bf;
+      var b=v.bdg[i];b.style.display=maxed?'none':'block';b.classList.toggle('dmg',dm);
+      if(!maxed){var c=dm?rdCost():itemCost(i);b.classList.toggle('cant',coins<c);
         b.querySelector('.vcst').textContent=fmt(c);
         var st=b.querySelectorAll('.vst i');for(var k=0;k<st.length;k++)st[k].className=k<lv?'on':'';}
     }
@@ -3483,7 +3546,7 @@ function save(){try{petBackup();}catch(e){}try{if(typeof secCheck==='function'){
     },900);
   }
   function vTap(i){
-    if(_vbusy[i]||village[i]>=STARS)return;
+    if(i===rdDmg){rdRepair();return;}if(_vbusy[i]||village[i]>=STARS)return;
     var c=itemCost(i);if(coins<c){haptic(8);return;}
     buildItem(i);
   }
@@ -3500,8 +3563,8 @@ function save(){try{petBackup();}catch(e){}try{if(typeof secCheck==='function'){
     vPaint();
   }
   function renderVillage(){const box=$('buildSpots');if(!box)return;box.innerHTML='';const items=worldItems();
-    for(let i=0;i<ITEMS;i++){const lvl=village[i],maxed=lvl>=STARS,c=itemCost(i);const el=document.createElement('div');el.className='vcard'+(maxed?' max':(coins>=c?'':' cant'));
-      el.innerHTML='<div class="vi">'+vpieceHTML(i,items[i].i)+'</div><div class="vstars">'+stars(lvl)+'</div><div class="vc">'+(maxed?'MAX':fmt(c))+'</div>';
+    for(let i=0;i<ITEMS;i++){const lvl=village[i],maxed=lvl>=STARS,dm=(i===rdDmg),c=dm?rdCost():itemCost(i);const el=document.createElement('div');el.className='vcard'+(dm?' dmg':'')+(maxed?' max':(coins>=c?'':' cant'));
+      el.innerHTML='<div class="vi">'+vpieceHTML(i,items[i].i)+'</div><div class="vstars">'+stars(lvl)+'</div><div class="vc">'+(maxed?'MAX':((dm?'🔧 ':'')+fmt(c)))+'</div>';
       if(!maxed&&coins>=c)el.onclick=()=>buildItem(i);box.appendChild(el);}wirePcImgs(box);}
   // The shop = diorama (kept alive across builds so animations are not killed)
   // + a list below it that re-renders on its own.
@@ -3528,10 +3591,11 @@ function save(){try{petBackup();}catch(e){}try{if(typeof secCheck==='function'){
   function renderVillageList(){const box=$('villageRows');if(!box)return;
     $('villageHead').textContent='🏗️ Village · '+villageSum()+'/'+(ITEMS*STARS);
     const items=worldItems();box.innerHTML='';
-    items.forEach((it,i)=>{const lvl=village[i],maxed=lvl>=STARS,c=itemCost(i);const row=document.createElement('div');row.className='vrow'+(maxed?' max':'');
-      row.innerHTML='<div class="vri">'+vpieceHTML(i,it.i)+'</div><div class="vrb"><div class="vrn">'+it.n+'</div><div class="vrs">'+stars(lvl)+'</div></div>';
+    items.forEach((it,i)=>{const lvl=village[i],maxed=lvl>=STARS,c=itemCost(i),dm=(i===rdDmg);const row=document.createElement('div');row.className='vrow'+(maxed?' max':'')+(dm?' dmg':'');
+      row.innerHTML='<div class="vri">'+vpieceHTML(i,it.i)+'</div><div class="vrb"><div class="vrn">'+it.n+'</div><div class="vrs">'+stars(lvl)+'</div>'+(dm?'<div class="vrd">🔥 Damaged by '+rdBy+'. Repair it, or strike back to fix it free.</div>':'')+'</div>';
       const grp=document.createElement('div');grp.className='vrbtns';const bn=document.createElement('button');
       if(maxed){bn.textContent='MAX';bn.disabled=true;grp.appendChild(bn);}
+      else if(dm){const rc=rdCost();bn.className='vfix';bn.textContent='Repair '+fmt(rc);bn.disabled=coins<rc;bn.onclick=()=>{rdRepair();};grp.appendChild(bn);}
       else{const rem=STARS-lvl;bn.textContent=(rem>1?'+1★ ':'Buy ')+fmt(c);bn.disabled=coins<c;bn.onclick=()=>{buildItem(i);};grp.appendChild(bn);
         if(rem>1){const fc=fullCost(i);const fb=document.createElement('button');fb.className='vfull';fb.textContent='Buy 5★ '+fmt(fc);fb.disabled=coins<fc;fb.onclick=()=>{buildItemFull(i);};grp.appendChild(fb);}}
       row.appendChild(grp);box.appendChild(row);});
@@ -3628,11 +3692,11 @@ function save(){try{petBackup();}catch(e){}try{if(typeof secCheck==='function'){
   function atkBase(be){const tiger=(activePet==='magpie'?1+0.25*petPow():1)*(activePet==='cinder'?1+0.2*petPow():1);let m=payMult();if(activePet==='mole')m*=1+0.15*petPow();return Math.round(100*be*m*tiger);}
 
   function attack(be){const wr=worldRule();const base=atkBase(be);addEvtProgress('attacks',1);addEvtProgress('quest',1);
-    if(revenge.length){const v=revenge.shift();const rec=Math.round(v.amt*0.4);const _bg=awardCoins(base);coins+=rec;feedBank(rec);const tot=_bg+rec;addGrudge(v.n,1);const s=rs(v.n);s.hp=Math.max(0,s.hp-1);sBig();coinRain(16);
+    if(revenge.length){const v=revenge.shift();const rec=Math.round(v.amt*0.4);const _bg=awardCoins(base);coins+=rec;feedBank(rec);const tot=_bg+rec;addGrudge(v.n,1);const s=rs(v.n);s.hp=Math.max(0,s.hp-1);rdAvenge(v.n);sBig();coinRain(16);
       popup('😤','Revenge Attack!','You smashed '+v.n+"'s lair and took back "+fmt(tot)+' coins!');$('msg').textContent='Revenge on '+v.n+'!';save();render();return;}
     const nem=nemesisRival();const target=nem||pickRival();const isNem=nem&&target.n===nem.n;const s=rs(target.n);
     showFoe(target.f,target.n,be);
-    const dmg=1+(wr.atkBonus||0)+(be>=3?1:0)+((activePet==='cinder'&&Math.random()<0.2*petPow())?1:0);s.hp=Math.max(0,s.hp-dmg);awardCoins(base);addGrudge(target.n,1);sBig();coinRain(14);
+    const dmg=1+(wr.atkBonus||0)+(be>=3?1:0)+((activePet==='cinder'&&Math.random()<0.2*petPow())?1:0);s.hp=Math.max(0,s.hp-dmg);awardCoins(base);addGrudge(target.n,1);rdAvenge(target.n);sBig();coinRain(14);
     if(s.hp<=0){s.hp=25;let m2=payMult();const bonus=Math.round(500*be*m2);
       if(isNem){const st=duelStage(s.g);const rw=Math.round((bonus+Math.round(0.4*st*buildCost()/buildMult()))*((typeof CP==='function')?CP().nemMult:1)),sp=10*st;spins+=sp;var _rwg=awardCoins(rw);s.g=0;recomputeNemesis();
         popup('🏆','Nemesis Toppled!','You crushed '+target.n+"'s lair and won the "+duelName(st)+'! +'+fmt(rw)+' coins, +'+fmt(sp*1000)+' spins.');$('msg').textContent='Defeated nemesis '+target.n+'!';}
@@ -3679,7 +3743,7 @@ function save(){try{petBackup();}catch(e){}try{if(typeof secCheck==='function'){
   }
   function vLive(){if(!(_vdio&&_vdio.host&&document.body.contains(_vdio.host)&&_vdio.rg===vreg()))return false;
     var m=_vdio.host.closest('.modal');return !!(m&&m.classList.contains('show'));}
-  function buildItem(i){if(village[i]>=STARS)return;const c=itemCost(i);if(coins<c)return;const before=Math.floor(villageSum()/STARS);const _lv0=village[i];coins-=c;village[i]++;totBuild++;addEvtProgress('quest',1);addEvtProgress('build',1);sPop();
+  function buildItem(i){if(i===rdDmg){rdRepair();return;}if(village[i]>=STARS)return;const c=itemCost(i);if(coins<c)return;const before=Math.floor(villageSum()/STARS);const _lv0=village[i];coins-=c;village[i]++;totBuild++;addEvtProgress('quest',1);addEvtProgress('build',1);sPop();
     // the diorama animates the piece in place; the full-screen reveal is only for when it is not on screen
     if(vLive())vAnimate(i,_lv0); else if(village[i]===STARS)buildReveal(i);
     if(villageShopLive())renderVillageList();
@@ -3688,7 +3752,7 @@ function save(){try{petBackup();}catch(e){}try{if(typeof secCheck==='function'){
     else $('msg').textContent='Built! Village '+villageSum()+'/'+(ITEMS*STARS)+'.';
     save();render();}
   function fullCost(i){var base=BUILD_BASE*buildMult()*worldCostMult()*buildRamp(world)*COINX,t=0,n=0;for(var k=village[i];k<STARS;k++){var bc=Math.round(base*econPow(n));t+=Math.round(bc*(1+0.18*k));n++;}return t;}
-  function buildItemFull(i){if(village[i]>=STARS)return;var c=fullCost(i);if(coins<c)return;var before=Math.floor(villageSum()/STARS);var added=STARS-village[i];var _lv0=village[i];coins-=c;village[i]=STARS;totBuild+=added;addEvtProgress('quest',added);addEvtProgress('build',added);sPop();
+  function buildItemFull(i){if(i===rdDmg){rdRepair();return;}if(village[i]>=STARS)return;var c=fullCost(i);if(coins<c)return;var before=Math.floor(villageSum()/STARS);var added=STARS-village[i];var _lv0=village[i];coins-=c;village[i]=STARS;totBuild+=added;addEvtProgress('quest',added);addEvtProgress('build',added);sPop();
     if(vLive())vAnimate(i,_lv0); else buildReveal(i);
     if(villageShopLive())renderVillageList();
     var after=Math.floor(villageSum()/STARS);if(after>before){stagePop();confetti(14);}
@@ -3738,7 +3802,7 @@ function save(){try{petBackup();}catch(e){}try{if(typeof secCheck==='function'){
     if(r>=1&&(rw===100||rw===200)){var p=REALM_PETS[r];var pk=p&&p[rw===100?1:2];if(pk&&PETS[pk]&&cardUnlockPet(pk,true))_unlockExtra+=' · new pet: '+PETS[pk].name+'!';}
   }
 
-  function advanceWorld(after){var _dr=vreg(),_dw=world,_cb0=0;try{_cb0=buildCost();}catch(e){}world++;_unlockExtra='';try{realmHook();}catch(e){}try{if(world>=250&&world%250===0&&world<=1000){_xfer=realmConvert(_cb0);if(_xfer)_unlockExtra+=' · balance converted at full value';}else if(world%250===245&&world<1000){_unlockExtra+=' · Realm '+REALM_ROMAN[realmOf(world)+1]+' is 5 worlds away: prices reset there, your coins convert at full value';}}catch(e){_xfer=null;}addEvtProgress('village',1);village=[0,0,0,0,0];specialWorld=Math.random()<SPECIAL_CHANCE;var _rw=lhLevelUpRewards();_pendingLU=_rw;sBig();stagePop();save();render();completeReveal(_dr,function(){if(after){after();return;}if(!_vCeleb)showUnlock();},_dw);}
+  function advanceWorld(after){var _dr=vreg(),_dw=world,_cb0=0;try{_cb0=buildCost();}catch(e){}world++;_unlockExtra='';try{realmHook();}catch(e){}try{if(world>=250&&world%250===0&&world<=1000){_xfer=realmConvert(_cb0);if(_xfer)_unlockExtra+=' · balance converted at full value';}else if(world%250===245&&world<1000){_unlockExtra+=' · Realm '+REALM_ROMAN[realmOf(world)+1]+' is 5 worlds away: prices reset there, your coins convert at full value';}}catch(e){_xfer=null;}addEvtProgress('village',1);village=[0,0,0,0,0];rdDmg=-1;specialWorld=Math.random()<SPECIAL_CHANCE;var _rw=lhLevelUpRewards();_pendingLU=_rw;sBig();stagePop();save();render();completeReveal(_dr,function(){if(after){after();return;}if(!_vCeleb)showUnlock();},_dw);}
   let buildT=null;
   function buildUpStage(){const it=worldItems(),ic=worldRule().icon,seq=it.map(x=>x.i).concat([ic]),el=$('unlockStage');let i=0;clearInterval(buildT);el.classList.remove('built');el.textContent=seq[0];
     buildT=setInterval(()=>{i++;if(i>=seq.length){clearInterval(buildT);el.textContent=ic;el.classList.add('built');confetti(22);haptic(40);return;}el.textContent=seq[i];sPop();},170);}
@@ -3990,7 +4054,7 @@ function save(){try{petBackup();}catch(e){}try{if(typeof secCheck==='function'){
     /* duel finished */
     var win=dl.ok>=2,st=duelStage(s.g),isN=nemesisId===foe.n,flaw=dl.ok===3,html='',ttl;
     var cr=duelCredit(dl.ok);
-    if(win){var rem=owedOf(foe.n),got=0;if(rem>0){got=payOwed(foe.n,rem);coins+=got;feedBank(got);}var bonus=round3(be*DUEL_BONUS[st-1]*emberMult());spins=round3(spins+bonus);var jt='';if(isN){cardState.dust=(cardState.dust||0)+300;jt=' +300 dust 🧪';}s.g=0;recomputeNemesis();var cd=duelCardRoll(st,flaw);
+    if(win){var rem=owedOf(foe.n),got=0;if(rem>0){got=payOwed(foe.n,rem);coins+=got;feedBank(got);}var bonus=round3(be*DUEL_BONUS[st-1]*emberMult());spins=round3(spins+bonus);var jt='';if(isN){cardState.dust=(cardState.dust||0)+300;jt=' +300 dust 🧪';}s.g=0;recomputeNemesis();rdAvenge(foe.n);var cd=duelCardRoll(st,flaw);
       ttl=(flaw?'FLAWLESS! ':'')+(isN?'Duel Won — '+duelName(st)+'!':'Lair Toppled!');
       html='<div class="bsRes win"><div class="bsResT">🏆 '+ttl+'</div><div>'+dl.ok+' of 3 rounds won'+(got>0?(' · final '+fmt(got)+' coins reclaimed'):'')+'</div><div>Total reclaimed this duel: <b>'+fmt(dl.paid+got)+'</b> coins</div><div>Victory bonus: +'+fmt(bonus*1000)+' spins'+jt+'</div>'+(cr>0?'<div class="bsCr">⚔️ Counts as '+cr+' attack'+(cr>1?'s':'')+' for events</div>':'')+(cd?'<div class="bsCard">✨ Rival’s spoils: a '+CARD_TIER_NAME[cd.rarity]+' card!</div>':'')+'</div>';
       tcnt('dw');if(flaw){tcnt('fl');if((troS.fl||0)>=3)secUnlock('flaw');}s.dl=null;sBig();coinRain(18);stagePop();confetti(18);$('msg').textContent='Toppled '+foe.n+'!';duelRes={html:html,log:dl.log,L:dl.L,paid:dl.paid+got};save();render();renderBoss();
