@@ -47,6 +47,8 @@ async function lockOrientationForDevice() {
 let AdMob = null, Purchases = null;
 try { AdMob = require('react-native-google-mobile-ads'); } catch (e) { AdMob = null; }
 try { Purchases = require('react-native-purchases').default; } catch (e) { Purchases = null; }
+let StoreReview = null;
+try { StoreReview = require('expo-store-review'); } catch (e) { StoreReview = null; }
 
 const AGE_KEY = 'lh_age_ok_v1';
 // Transaction ids we have already handed to the game. Prevents a relaunch from
@@ -592,6 +594,13 @@ export default function App() {
         cloudPush(d.data);
       } else if (d.t === 'cloud_signin') {
         cloudSignIn();
+      } else if (d.t === 'review') {
+        // Asked once by the game after the player finishes their second village.
+        try {
+          if (StoreReview && StoreReview.requestReview) {
+            StoreReview.isAvailableAsync().then((ok) => { if (ok) StoreReview.requestReview().catch(() => {}); }).catch(() => {});
+          }
+        } catch (e) { /* never block the game */ }
       } else if (d.t === 'reload') {
         setWvKey((k) => k + 1);
       }
