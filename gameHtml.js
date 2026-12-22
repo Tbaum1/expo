@@ -2029,27 +2029,39 @@ button{-webkit-appearance:none;-moz-appearance:none;appearance:none;}
   var _baTO=[],_baSpark=null;
   
   var VIDEO_BASE='https://pocketyeti.com/loot-hollow/anim/';var animManifest=null;
-  function hasBuildVid(rg,idx){if(rg>=5)return true;return !!(animManifest&&animManifest.build&&animManifest.build[rg+'_'+idx]);}
+  function hasBuildVid(rg,idx){return true;} // every village set has all 5 build clips on the site (Realm I r0-r4, Batch 2 regions 1-25)
   function hasCompleteVid(rg){if(rg>=5)return true;return !!(animManifest&&animManifest.complete&&animManifest.complete[rg]);}
   // Batch 2 clips: build_<villageKey>_<0-4>.mp4 (one per building, shared by every region of that village) and complete_<1-25>.mp4 (one per region)
   function b2BuildVid(rg,i){return B2_BASE+'vid/build_'+(rg-4)+'_'+i+'.mp4';}
   function b2CompleteVid(rg){return B2_BASE+'vid/complete_'+(rg-4)+'.mp4';}
   // the region-complete clip plays for the first and last world of each region (every world would be too much); change here to play always
   function b2CompleteWanted(w){var k=Math.floor((w-250)/25);return k===0||k===9;}
-  function playAnimVideo(url,onEnd,onFail){
+  function playAnimVideo(url,onEnd,onFail,poster,wait){
     try{var ov=document.getElementById('animVidWrap');
       if(!ov){ov=document.createElement('div');ov.id='animVidWrap';ov.innerHTML='<video id="animVid" playsinline webkit-playsinline preload="auto"></video><button id="animSkip">Skip</button>';document.body.appendChild(ov);}
       var v=document.getElementById('animVid'),sk=document.getElementById('animSkip'),done=false,to;
       function fin(fail){if(done)return;done=true;try{clearTimeout(to);}catch(e){}ov.classList.remove('show');try{v.pause();v.removeAttribute('src');v.load();}catch(e){}if(fail){if(onFail)onFail();}else{if(onEnd)onEnd();}}
       sk.onclick=function(){fin(false);};v.onended=function(){fin(false);};v.onerror=function(){fin(true);};
-      to=setTimeout(function(){if(!done&&v.readyState<2)fin(true);},2600);
+      to=setTimeout(function(){if(!done&&v.readyState<2)fin(true);},wait||2600);
+      if(poster)v.poster=poster;else v.removeAttribute('poster');
       v.src=url;ov.classList.add('show');var p=v.play();if(p&&p.catch)p.catch(function(){fin(true);});
     }catch(e){if(onFail)onFail();}
   }
-  function buildReveal(i){var rg=vreg(),key=rg+'_'+i;
-    if(hasBuildVid(rg,i)&&!seenReveal[key]){seenReveal[key]=1;if(typeof save==='function')save();
-      playAnimVideo(rg>=5?b2BuildVid(rg,i):VIDEO_BASE+'build_r'+rg+'_'+i+'.mp4',function(){},function(){playBuildAnim(i);});
-    }else{playBuildAnim(i);}
+  // 5th star: the same island build clip plays every time, in every world, from the main screen and from the Village Shop.
+  // Clips are fetched ahead when a building is one star away, so they start at once. The pop-up card is only the no-connection fallback.
+  function buildClipUrl(rg,i){return rg>=5?b2BuildVid(rg,i):VIDEO_BASE+'build_r'+rg+'_'+i+'.mp4';}
+  var _clips={};
+  function clipWarm(){try{var rg=vreg(),k;
+    for(k in _clips){if(_clips[k].rg!==rg){if(_clips[k].u)URL.revokeObjectURL(_clips[k].u);delete _clips[k];}}
+    for(var i=0;i<ITEMS;i++){if(village[i]===STARS-1)clipFetch(rg,i);}
+  }catch(e){}}
+  function clipFetch(rg,i){var k=rg+'_'+i,o=_clips[k];if(o&&(o.u||o.busy||Date.now()-o.t<30000))return;
+    o=_clips[k]={rg:rg,u:'',busy:true,t:Date.now()};
+    fetch(buildClipUrl(rg,i)).then(function(r){if(!r.ok)throw new Error('clip');return r.blob();}).then(function(b){o.busy=false;if(_clips[k]===o)o.u=URL.createObjectURL(b);}).catch(function(){o.busy=false;});}
+  function buildReveal(i){var rg=vreg(),o=_clips[rg+'_'+i],pop=function(){playBuildAnim(i);},nop=function(){};
+    var net=function(){playAnimVideo(buildClipUrl(rg,i),nop,pop,vIsland(rg),6000);};
+    if(!hasBuildVid(rg,i)){pop();return;}
+    if(o&&o.u)playAnimVideo(o.u,nop,net,vIsland(rg),3000);else net();
   }
   function completeReveal(rg,onDone,w){if(rg>=5&&!b2CompleteWanted(w)){onDone();return;}if(hasCompleteVid(rg)){playAnimVideo(rg>=5?b2CompleteVid(rg):VIDEO_BASE+'complete_r'+rg+'.mp4',onDone,onDone);}else{onDone();}}
   function playBuildAnim(idx){var items=worldItems();var it=items[idx];if(!it)return;var rg=vreg(),src=pieceSrc(rg,idx);var host=$('buildAnim');if(!host){host=document.createElement('div');host.id='buildAnim';document.body.appendChild(host);}host.className='bpn';host.classList.remove('show');host.classList.remove('done');host.innerHTML='<div class="bpn-plot"></div><div class="bpn-bwrap"><img class="bpn-img" alt="" src="'+src+'"></div><div class="bpn-stars" id="bpnStars"><b>★</b><b>★</b><b>★</b><b>★</b><b>★</b></div><div class="bpn-title" id="bpnTitle">Building '+it.n+'…</div><div class="bpn-fx" id="bpnFx"></div><button class="bpn-skip" id="bpnSkip">Tap to continue</button>';_baTO.forEach(clearTimeout);_baTO=[];if(_baSpark){clearInterval(_baSpark);_baSpark=null;}requestAnimationFrame(function(){host.classList.add('show');});sBig();haptic(14);var fx=$('bpnFx'),W=host.clientWidth||360,H=host.clientHeight||640,cx=W/2,base=H*0.56;function mk(cls){var p=document.createElement('div');p.className='p '+cls;fx.appendChild(p);return p;}function dust(n){for(var i=0;i<n;i++){var p=mk('dust');var a=Math.random()*6.283,dd=34+Math.random()*48;p.style.setProperty('--dx',(Math.cos(a)*dd)+'px');p.style.setProperty('--dy',(-Math.abs(Math.sin(a))*dd-8)+'px');p.style.left=cx+'px';p.style.top=base+'px';p.style.animation='bpn-dust '+(600+Math.random()*300)+'ms ease-out forwards';(function(pp){setTimeout(function(){pp.remove();},950);})(p);}}function coins(){for(var i=0;i<16;i++){var p=mk('coin');p.textContent='🪙';p.style.left=cx+'px';p.style.top=(base-40)+'px';var ang=-1.57+(Math.random()-0.5)*2.3,sp=80+Math.random()*100;p.style.setProperty('--cx',(Math.cos(ang)*sp)+'px');p.style.setProperty('--cy',(Math.sin(ang)*sp-24)+'px');p.style.setProperty('--cr',(Math.random()*720-360)+'deg');p.style.animation='bpn-coin '+(760+Math.random()*450)+'ms cubic-bezier(.2,.7,.3,1) forwards';(function(pp){setTimeout(function(){pp.remove();},1300);})(p);}}function conf(){var co=['#f5c542','#e8654f','#4b8ef0','#7fae6b','#b06bf0','#ffffff'];for(var i=0;i<28;i++){var p=mk('conf');p.style.background=co[i%co.length];p.style.left=cx+'px';p.style.top=(base-90)+'px';p.style.setProperty('--fx',((Math.random()-0.5)*280)+'px');p.style.setProperty('--fy',(70+Math.random()*190)+'px');p.style.setProperty('--fr',(Math.random()*720)+'deg');p.style.animation='bpn-conf '+(950+Math.random()*550)+'ms ease-in forwards';(function(pp){setTimeout(function(){pp.remove();},1550);})(p);}}function glow(){var g=mk('glow');g.style.left=cx+'px';g.style.top=(base-56)+'px';g.style.animation='bpn-glow 700ms ease-out forwards';setTimeout(function(){g.remove();},720);}_baTO.push(setTimeout(function(){dust(14);haptic(22);},430));_baTO.push(setTimeout(function(){glow();coins();conf();var t=$('bpnTitle');if(t)t.textContent=it.n+' Complete!';var st=$('bpnStars');if(st){var bs=st.children;for(var s=0;s<5;s++){(function(k){_baTO.push(setTimeout(function(){if(bs[k])bs[k].classList.add('on');sPop();},k*120));})(s);}}confetti(24);coinRain(8);haptic(34);host.classList.add('done');},1000));_baTO.push(setTimeout(closeBuildAnim,3000));var sk=$('bpnSkip');if(sk)sk.onclick=closeBuildAnim;host.onclick=function(){if(host.classList.contains('done'))closeBuildAnim();};}
@@ -3562,7 +3574,7 @@ function save(){try{petBackup();}catch(e){}try{if(typeof secCheck==='function'){
     },1000/VFPS);
     vPaint();
   }
-  function renderVillage(){const box=$('buildSpots');if(!box)return;box.innerHTML='';const items=worldItems();
+  function renderVillage(){clipWarm();const box=$('buildSpots');if(!box)return;box.innerHTML='';const items=worldItems();
     for(let i=0;i<ITEMS;i++){const lvl=village[i],maxed=lvl>=STARS,dm=(i===rdDmg),c=dm?rdCost():itemCost(i);const el=document.createElement('div');el.className='vcard'+(dm?' dmg':'')+(maxed?' max':(coins>=c?'':' cant'));
       el.innerHTML='<div class="vi">'+vpieceHTML(i,items[i].i)+'</div><div class="vstars">'+stars(lvl)+'</div><div class="vc">'+(maxed?'MAX':((dm?'🔧 ':'')+fmt(c)))+'</div>';
       if(!maxed&&coins>=c)el.onclick=()=>buildItem(i);box.appendChild(el);}wirePcImgs(box);}
@@ -3744,8 +3756,8 @@ function save(){try{petBackup();}catch(e){}try{if(typeof secCheck==='function'){
   function vLive(){if(!(_vdio&&_vdio.host&&document.body.contains(_vdio.host)&&_vdio.rg===vreg()))return false;
     var m=_vdio.host.closest('.modal');return !!(m&&m.classList.contains('show'));}
   function buildItem(i){if(i===rdDmg){rdRepair();return;}if(village[i]>=STARS)return;const c=itemCost(i);if(coins<c)return;const before=Math.floor(villageSum()/STARS);const _lv0=village[i];coins-=c;village[i]++;totBuild++;addEvtProgress('quest',1);addEvtProgress('build',1);sPop();
-    // the diorama animates the piece in place; the full-screen reveal is only for when it is not on screen
-    if(vLive())vAnimate(i,_lv0); else if(village[i]===STARS)buildReveal(i);
+    // stars 1-4 grow the piece in place when the diorama is on screen; the 5th star always plays the build clip
+    if(village[i]===STARS){if(vLive())vPaint();buildReveal(i);}else if(vLive())vAnimate(i,_lv0);
     if(villageShopLive())renderVillageList();
     const after=Math.floor(villageSum()/STARS);if(after>before){stagePop();confetti(14);}
     if(villageSum()>=ITEMS*STARS){sBig();coinRain(18);stagePop();$('msg').textContent='Village complete! Open the Village Shop to advance.';}
@@ -3753,7 +3765,7 @@ function save(){try{petBackup();}catch(e){}try{if(typeof secCheck==='function'){
     save();render();}
   function fullCost(i){var base=BUILD_BASE*buildMult()*worldCostMult()*buildRamp(world)*COINX,t=0,n=0;for(var k=village[i];k<STARS;k++){var bc=Math.round(base*econPow(n));t+=Math.round(bc*(1+0.18*k));n++;}return t;}
   function buildItemFull(i){if(i===rdDmg){rdRepair();return;}if(village[i]>=STARS)return;var c=fullCost(i);if(coins<c)return;var before=Math.floor(villageSum()/STARS);var added=STARS-village[i];var _lv0=village[i];coins-=c;village[i]=STARS;totBuild+=added;addEvtProgress('quest',added);addEvtProgress('build',added);sPop();
-    if(vLive())vAnimate(i,_lv0); else buildReveal(i);
+    if(vLive())vPaint();buildReveal(i);
     if(villageShopLive())renderVillageList();
     var after=Math.floor(villageSum()/STARS);if(after>before){stagePop();confetti(14);}
     if(villageSum()>=ITEMS*STARS){sBig();coinRain(18);stagePop();$('msg').textContent='Village complete! Open the Village Shop to advance.';}
