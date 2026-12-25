@@ -712,7 +712,7 @@ export default function App() {
         onLoadEnd={() => { getFirstRun().then((first) => grantOwnedEntitlements(first > 0 && Date.now() - first < FIRST_RUN_WATCH_MS)); }}
         scrollEnabled={false}
         overScrollMode="never"
-        bounces={false}
+        bounces={false} allowsInlineMediaPlayback
         containerStyle={styles.web}
         androidLayerType="hardware"
         injectedJavaScript={`(function(){${Platform.OS === 'android' ? "try{document.documentElement.style.setProperty('--sbtop',(" + (StatusBar.currentHeight || 0) + ")+'px');}catch(e){}" : ''}try{${nativeFlags}${Platform.OS === 'ios' ? "window.LH_BOOT_VILLAGE=true;" : ''}}catch(e){}})();true;`}
