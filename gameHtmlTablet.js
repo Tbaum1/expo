@@ -1617,10 +1617,10 @@ button{-webkit-appearance:none;-moz-appearance:none;appearance:none;}
   // ===== Real-money gem packs + native money bridge (ads + IAP). =====
   // Web build lacks window.LH_NATIVE/LH_PAY/LH_ADS -> demo fallbacks below.
   const GEM_PACKS=[
-    {key:'gems_small',name:'8 Gems',icon:'💎',gems:8,price:'$1.99'},
-    {key:'gems_medium',name:'45 Gems',icon:'💎',gems:45,price:'$4.99'},
-    {key:'gems_large',name:'150 Gems',icon:'💎',gems:150,price:'$14.99'},
-    {key:'gems_mega',name:'500 Gems',icon:'💎',gems:500,price:'$49.99'}
+    {key:'gems_small',name:'20 Gems',icon:'💎',gems:20,price:'$0.99'},
+    {key:'gems_medium',name:'70 Gems',icon:'💎',gems:70,price:'$2.99'},
+    {key:'gems_large',name:'200 Gems',icon:'💎',gems:200,price:'$7.99'},
+    {key:'gems_mega',name:'700 Gems',icon:'💎',gems:700,price:'$24.99'}
   ];
   const SPIN_PID={sm:'spins_small',md:'spins_medium',lg:'spins_large',mg:'spins_mega'};
   function payReady(){return !!(window.LH_NATIVE&&window.LH_PAY);}
