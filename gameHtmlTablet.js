@@ -1591,10 +1591,10 @@ button{-webkit-appearance:none;-moz-appearance:none;appearance:none;}
   const ECON_BASE=1.0015,REALM_BUILDS=6250,COINX=1; /* coin rebase: growth 1.0015/build, restarts each realm (6250 builds). COINX replaces the old literal x100 */
   const CHARGE_MAX=100,CHARGE_PER=9,FRENZY_SPINS=8,FRENZY_MULT=1.5;
   const SPIN_PACKS=[
-    {key:'sm',name:'Small Pack',icon:'🎰',spins:50,price:'$1.99'},
-    {key:'md',name:'Medium Pack',icon:'🎁',spins:300,price:'$4.99'},
-    {key:'lg',name:'Large Pack',icon:'💼',spins:1200,price:'$14.99'},
-    {key:'mg',name:'Mega Pack',icon:'💰',spins:5000,price:'$49.99'}
+    {key:'sm',name:'Small Pack',icon:'🎰',spins:200,price:'$0.99'},
+    {key:'md',name:'Medium Pack',icon:'🎁',spins:700,price:'$2.99'},
+    {key:'lg',name:'Large Pack',icon:'💼',spins:2200,price:'$7.99'},
+    {key:'mg',name:'Mega Pack',icon:'💰',spins:8000,price:'$24.99'}
   ];
   const GEM_STORE=[
     {key:'g0',name:'33,000 Spins',icon:'🎰',spins:33,cost:5},
