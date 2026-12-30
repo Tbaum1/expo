@@ -741,6 +741,11 @@ body[data-skin="winter"] .pcimg{filter:saturate(.75) brightness(1.08) hue-rotate
 .cdStars{color:#f5c542;font-size:15px;margin:4px 0}
 .cdStars small{color:#a99}
 .cdPow{background:#0f0820;border-radius:8px;padding:8px;color:#d8c9ff;font-size:13px;margin:8px 0}
+.cdPow.up{animation:cdUp .9s ease-out;box-shadow:0 0 0 2px #f5c542}@keyframes cdUp{0%{background:#5a4310;transform:scale(1.04)}100%{background:#0f0820;transform:none}}
+@media (max-height:680px){#cdCard{max-height:calc(100vh - 16px);overflow-y:auto}#cdCard .cdArt{width:96px;height:128px}}
+.cdWas{color:#f5c542;font-size:11.5px;margin-top:4px}
+.cdNext{color:#9dffb0;font-size:12px;margin:-2px 0 6px}
+.cdNote{color:#ffcf9e;font-size:12px;margin:0 0 6px}
 .cdBtns{display:flex;flex-direction:column;gap:6px;margin:8px 0}
 .cdBtn{padding:10px;border:0;border-radius:8px;background:#2a1840;color:#cbb;font-weight:600;font-size:13px;cursor:pointer}
 .cdBtn.primary{background:#f5c542;color:#221}
@@ -2276,8 +2281,15 @@ var CARD_CAPS={coin_all:0.60,raid_coins:0.80,jackpot_pay:0.50,block_raid:0.50,sp
 
 /* ---- Legendary powers: every Legendary has a unique pair (main + small second power) ---- */
 var LEGPW={"Vex the Masked":["fx_nem",0.5,"raid_coins",0.28],"Rascal, the Legend":["fx_nem",0.5,"coin_all",0.16],"Heart of the Hollow":["fx_bank",0.4,"coin_all",0.16],"Aurora Peaks":["fx_dust",0.35,"jackpot_pay",0.18],"Fortune's Eye":["sig_fortunes_favor",0.05,"jackpot_pay",0.18],"The Sun Spirit":["sig_golden_hour",2.0,"jackpot_pay",0.18],"The Marsh Warden":["fx_hide",0.25,"fx_xp",0.18],"The Tide Sovereign":["fx_regen",0.05,"raid_coins",0.28],"The Sun Djinn":["spin_free",14,"jackpot_pay",0.18],"Ra, the Sun Pharaoh":["sig_golden_hour",2.0,"coin_all",0.16],"Ignis, the Ember Lord":["fx_frenzy",1.2,"raid_coins",0.28],"The Frost Monarch":["fx_hide",0.25,"coin_all",0.16],"Lumina, the Aurora Spirit":["fx_dust",0.35,"fx_charge",0.03],"The Golden Thunderbird":["fx_charge",0.06,"jackpot_pay",0.18],"The Neon Oracle":["fx_charge",0.06,"coin_all",0.16],"The Clockwork Titan":["fx_build",0.008,"raid_coins",0.28],"The Star Sovereign":["fx_build",0.008,"coin_all",0.16],"The Nebula Weaver":["spin_free",14,"fx_charge",0.03],"The Crystalline Queen":["fx_dust",0.35,"fx_bank",0.2],"The Mycelia Mother":["fx_xp",0.35,"spin_free",7],"Aether, the Sky Guardian":["fx_hide",0.25,"fx_regen",0.025],"The Tempest King":["fx_frenzy",1.2,"jackpot_pay",0.18],"The Savanna King":["fx_xp",0.35,"jackpot_pay",0.18],"The Verdant Sovereign":["fx_xp",0.35,"coin_all",0.16],"The Ashen Titan":["fx_hide",0.25,"raid_coins",0.28],"The Celestial Dragon":["sig_loot_magnet",1,"fx_charge",0.03],"Mossmother the Fen Guardian":["sig_second_wind",1,"fx_hide",0.12],"Emberwing the Ancient":["sig_golden_hour",2.0,"fx_frenzy",0.6],"Aurelius the Sun King":["sig_kings_tribute",0.02,"fx_bank",0.2],"Sylvara the Forest Queen":["fx_xp",0.35,"sig_fortunes_favor",0.025],"Barnaby the Pirate King":["fx_bank",0.4,"raid_coins",0.28],"Solmar the Tide King":["sig_fortunes_favor",0.05,"fx_regen",0.025],"Lumina the Lantern Spirit":["spin_free",14,"fx_regen",0.025],"Autumnus the Harvest Guardian":["fx_hide",0.25,"sig_fortunes_favor",0.025],"Mystica the Good Witch":["sig_fortunes_favor",0.05,"fx_dust",0.18],"Emberfall the Autumn Stag":["fx_frenzy",1.2,"coin_all",0.16],"Frostina the Snow Queen":["fx_dust",0.35,"coin_all",0.16],"Glacius the Frost Titan":["fx_hide",0.25,"jackpot_pay",0.18],"Amora the Heart Fairy":["fx_nem",0.5,"sig_fortunes_favor",0.025],"Flora the Spring Maiden":["fx_xp",0.35,"fx_bank",0.2],"Ostara the Dawn Rabbit":["fx_build",0.008,"sig_fortunes_favor",0.025],"Verdana the Meadow Spirit":["fx_regen",0.05,"coin_all",0.16],"Soleil the Summer Queen":["sig_golden_hour",2.0,"fx_charge",0.03],"The Pumpkin King":["sig_golden_hour",2.0,"raid_coins",0.28],"Kris the Gift-Giver":["sig_fortunes_favor",0.05,"spin_free",7],"The Golden Egg Guardian":["fx_bank",0.4,"sig_fortunes_favor",0.025],"Liberty the Eagle":["fx_frenzy",1.2,"fx_charge",0.03],"Tom the Grand Turkey":["fx_bank",0.4,"spin_free",7],"Cupid the Love Sprite":["fx_nem",0.5,"fx_xp",0.18],"Old Glory Eagle":["fx_hide",0.25,"fx_bank",0.2],"Aurora the New Year Spirit":["fx_build",0.008,"fx_regen",0.025]};
-function cardPowText(k,v){
-  var p=function(x){return Math.round(x*100);};
+var CARD_FXCAP={fx_hide:0.45,fx_build:0.014,fx_frenzy:2.1,fx_charge:0.105,fx_regen:0.0875};
+function cardOrd(n){return n+((n%100>10&&n%100<14)?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th'));}
+/* Golden Hour comes round one spin sooner per star: every 25th spin at 0 stars, every 20th at 5 */
+function cardGoldenEvery(stars){return Math.max(20,25-(stars||0));}
+function cardPowText(k,v,stars){
+  if(CARD_FXCAP[k]!==undefined)v=Math.min(v,CARD_FXCAP[k]);
+  var p=function(x){return Math.round(x*1000)/10;};
+  if(k==='block_raid')return p(v)+'% chance to block a raid free';
+  if(k==='rare_odds')return '+'+p(v)+'% rare-symbol odds';
   if(k==='coin_all')return '+'+p(v)+'% on all coin wins';
   if(k==='jackpot_pay')return '+'+p(v)+'% jackpot payout';
   if(k==='raid_coins')return '+'+p(v)+'% coins from raids';
@@ -2290,13 +2302,18 @@ function cardPowText(k,v){
   if(k==='fx_hide')return '-'+p(v)+'% coins lost to raids';
   if(k==='fx_nem')return '+'+p(v)+'% Nemesis duel rewards';
   if(k==='fx_build')return '-'+(Math.round(v*1000)/10)+'% village upgrade cost';
-  if(k==='spin_free')return '+'+Math.round(v)+',000 free spins per new world';
+  if(k==='spin_free')return '+'+Math.ceil(v-1e-9)+',000 free spins per new world';
   if(k==='sig_fortunes_favor')return "Fortune's Favor: +"+(Math.round(v*1000)/10)+'% to all chest rarity odds';
-  if(k==='sig_golden_hour')return 'Golden Hour: every 25th spin pays 2x';
+  if(k==='sig_golden_hour')return 'Golden Hour: every '+cardOrd(cardGoldenEvery(stars))+' spin pays 2x';
   if(k==='sig_loot_magnet')return 'Loot Magnet: +1 extra pile to dig on every raid';
   if(k==='sig_second_wind')return 'Second Wind: +2 shields on every new world';
   if(k==='sig_kings_tribute')return "King's Tribute: +2% coins per completed album";
   return '';
+}
+/* what a card really gives at a star level (same maths as cardActivePowers) */
+function cardPowLine(c,stars,vb){
+  var m=(1+stars*c.pg)*(1+(vb||0)),a=cardPowText(c.pk,c.pb*m,stars)||c.pl,b=c.p2k?cardPowText(c.p2k,c.p2b*m,stars):'';
+  return a+(b?' · '+b:'');
 }
 function cardLegApply(){
   for(var i=0;i<LHCARDS.length;i++){var c=LHCARDS[i];if(c.r!==3)continue;var d=LEGPW[c.n];if(!d)continue;
@@ -2579,10 +2596,10 @@ function cardActivePowers(st){
       else if(_k==='raid_coins')agg.raid_coins+=v;
       else if(_k==='jackpot_pay')agg.jackpot_pay+=v;
       else if(_k==='block_raid')agg.block_raid+=v;
-      else if(_k==='spin_free')agg.spin_free+=v;
+      else if(_k==='spin_free')agg.spin_free+=Math.ceil(v-1e-9);   /* whole spins, so every star counts */
       else if(_k==='rare_odds')agg.rare_odds+=v;
       else if(fx[_k]!==undefined){if(v>fx[_k])fx[_k]=v;}
-      else if(_k==='sig_golden_hour')sig.goldenHour=true;
+      else if(_k==='sig_golden_hour')sig.goldenHour=Math.min(sig.goldenHour||99,cardGoldenEvery(_st));
       else if(_k==='sig_loot_magnet')sig.lootMagnet=true;
       else if(_k==='sig_fortunes_favor')sig.fortunesFavor+=v;
       else if(_k==='sig_second_wind')sig.secondWind=true;
@@ -2617,7 +2634,7 @@ function cardActivePowers(st){
     frenzyAdd:Math.round(fx.fx_frenzy), chargeMult:1+fx.fx_charge, bankMult:1+fx.fx_bank, regenMult:1+fx.fx_regen, xpMult:1+fx.fx_xp, dustMult:1+fx.fx_dust, hideLoss:fx.fx_hide, nemMult:1+fx.fx_nem, buildCut:fx.fx_build,
     goldenHour:sig.goldenHour, lootMagnet:sig.lootMagnet,
     chestLuck:(sig.fortunesFavor||0)+(activePet==='mouse'?0.1*petPow():0), secondWind:sig.secondWind,
-    albums:albums, synergies:_syn, coinBonusPct:Math.round((agg.coin_all+albumBonus)*100)
+    albums:albums, synergies:_syn, coinBonusPct:Math.round((agg.coin_all+albumBonus)*1000)/10
   };
 }
 
@@ -2778,7 +2795,12 @@ function cardBind(sheet){
     var tile=t.closest('[data-cid]'); if(tile){ cardOpenDetail(tile.getAttribute('data-cid')); return; }
   };
 }
-function cardOpenDetail(id){
+/* would one more star change anything with the current loadout? (bonuses have a maximum) */
+function cardStarHelps(id){
+  var st={};for(var k in cardState)st[k]=cardState[k];st.star={};for(var j in (cardState.star||{}))st.star[j]=cardState.star[j];
+  var a=JSON.stringify(cardActivePowers(st));st.star[id]=cardStars(cardState,id)+1;return JSON.stringify(cardActivePowers(st))!==a;
+}
+function cardOpenDetail(id,was){
   var c=cardById(id); if(!c)return;
   var owned=cardOwned(cardState,id)>0,s=cardStars(cardState,id),cap=cardStarCap(c),eq=cardIsEquipped(cardState,id);
   var bv=cardBestVar(cardState,id),bvv=bv?bv.v:'',si=cardSeasonInfo(c.a),hs=(cardState.hist&&cardState.hist[id])||null;
@@ -2791,14 +2813,18 @@ function cardOpenDetail(id){
     var _ml=(_ser?cardSerialText(_ser):'');if(_stm.length)_ml+=(_ml?' · ':'')+_stm.join(' · ');if(_vr)_ml+=(_ml?' · ':'')+cardVetName(_vr);
     if(_ml)h+='<div class="cdMeta">'+_ml+'</div>';}
   h+='<div class="cdStars">'+(cardStarStr(cardState,id)||'☆')+' <small>'+s+'/'+cap+'</small></div>';
-  h+='<div class="cdPow">'+c.pl+'</div>';
+  var _vb=owned?cardVarBonusOf(bvv):0;
+  h+='<div class="cdPow'+(was?' up':'')+'">'+cardPowLine(c,s,_vb)+(was?'<div class="cdWas">Upgraded! Before: '+was+'</div>':'')+'</div>';
+  if(owned&&s<cap)h+='<div class="cdNext">Next star: '+cardPowLine(c,s+1,_vb)+'</div>';
+  if(owned&&!eq)h+='<div class="cdNote">Not equipped. Equip it to use this power.</div>';
+  else if(owned&&s<cap&&!cardStarHelps(id))h+='<div class="cdNote">Your loadout is already at the maximum for this bonus, so another star adds nothing right now.</div>';
   if(owned&&hs){var _hp=[];if(hs.eq)_hp.push('Equipped for '+fmt(hs.eq)+' spins');if(hs.jp)_hp.push(hs.jp+' jackpots');if(hs.rb)_hp.push(hs.rb+' raids blocked');if(hs.f)_hp.push('pulled '+cardDateText(hs.f));if(_hp.length)h+='<div class="cdHist">'+_hp.join(' · ')+'</div>';}
   h+='<div class="cdBtns">';
   if(owned){
     var upCost=cardStarUpCost(c,s);
     if(eq)h+='<button class="cdBtn" data-act="unequip" data-cid="'+id+'">Unequip</button>';
     else  h+='<button class="cdBtn primary" data-act="equip" data-cid="'+id+'">Equip</button>';
-    if(s<cap)h+='<button class="cdBtn'+((cardState.dust||0)>=upCost?' primary':' off')+'" data-act="upgrade" data-cid="'+id+'">Upgrade star ('+fmt(upCost)+' dust)</button>';
+    if(s<cap)h+='<button class="cdBtn'+((cardState.dust||0)>=upCost?' primary':' off')+'" data-act="upgrade" data-cid="'+id+'">Upgrade star ('+fmt(upCost)+' dust'+((cardState.dust||0)<upCost?', need '+fmt(upCost-(cardState.dust||0))+' more':'')+')</button>';
     else h+='<button class="cdBtn off">Max star</button>';
     var _pinned=(proF.show||[]).indexOf(id)>=0;
     h+='<div class="cdRow"><button class="cdMini" data-act="share" data-cid="'+id+'">Share</button><button class="cdMini" data-act="nick" data-cid="'+id+'">Nickname</button><button class="cdMini'+(_pinned?' on':'')+'" data-act="pin" data-cid="'+id+'">'+(_pinned?'Unpin':'Showcase')+'</button></div>';
@@ -2819,7 +2845,7 @@ function cardOpenDetail(id){
 }
 function cardCloseDetail(){ var d=$('cardDetail'); if(d)d.classList.remove('show'); }
 function cardDo(action,id){
-  var ok=false;
+  var ok=false,_was='';if(action==='upgrade'){var _c0=cardById(id),_b0=cardBestVar(cardState,id);if(_c0)_was=cardPowLine(_c0,cardStars(cardState,id),cardVarBonusOf(_b0?_b0.v:''));}
   if(action==='share'){cardShare(id);return;}
   if(action==='pin'){var _s=proF.show||(proF.show=[]);var _i=_s.indexOf(id);if(_i>=0)_s.splice(_i,1);else{_s.push(id);if(_s.length>3)_s.shift();}save();cardOpenDetail(id);return;}
   if(action==='nick'){var _cc=cardById(id);lhNameModal('Nickname for '+_cc.n,cardNick(id),'',function(v){if(!cardState.nick)cardState.nick={};cardState.nick[id]=v;save();cardOpenDetail(id);},function(){if(cardState.nick){delete cardState.nick[id];}save();cardOpenDetail(id);});return;}
@@ -2827,7 +2853,7 @@ function cardDo(action,id){
   else if(action==='unequip'){ cardUnequip(cardState,id); ok=true; }
   else if(action==='upgrade')ok=cardUpgrade(cardState,id);
   else if(action==='craft')ok=cardCraft(cardState,id);
-  if(ok){ if(typeof haptic==='function')haptic(12); if(action==='upgrade'){if(typeof sWin==='function')sWin();}else if(typeof sPop==='function')sPop(); if(action==='craft'&&typeof cardCheckAlbums==='function')cardCheckAlbums(); cardsRefresh(); save(); if(typeof render==='function')render(); cardOpenDetail(id); renderCards(); }
+  if(ok){ if(typeof haptic==='function')haptic(12); if(action==='upgrade'){if(typeof sWin==='function')sWin();}else if(typeof sPop==='function')sPop(); if(action==='craft'&&typeof cardCheckAlbums==='function')cardCheckAlbums(); cardsRefresh(); save(); if(typeof render==='function')render(); cardOpenDetail(id,_was); renderCards(); }
 }
 function cardChestOpen(tier){
   var cost=90;
@@ -3654,7 +3680,7 @@ function save(){try{petBackup();}catch(e){}try{if(typeof secCheck==='function'){
   $('buyYes').onclick=()=>{if(pendingAction){var _f=pendingAction;pendingAction=null;$('buyPop').classList.remove('show');_f();}else if(pendingGemPack){doBuyGemPack();}else{doBuyPack();}};
   $('buyNo').onclick=()=>{pendingBuy=null;pendingAction=null;$('buyPop').classList.remove('show');sTap();};
 
-  async function spin(){if(digState){if(digUnfinished())digAutoPick();closeDig();}const b=bet();if(busy||spins<b||overlayOpen())return;busy=true;spins-=b;try{cardHistSpin();}catch(e){}boostTick();goldenNow=((typeof CP==='function')&&CP().goldenHour&&(++cardSpinCount%25===0));racGainXP(1);sSpin();haptic(8);save();render();$('msg').textContent='Spinning…';
+  async function spin(){if(digState){if(digUnfinished())digAutoPick();closeDig();}const b=bet();if(busy||spins<b||overlayOpen())return;busy=true;spins-=b;try{cardHistSpin();}catch(e){}boostTick();goldenNow=((typeof CP==='function')&&CP().goldenHour&&(++cardSpinCount%CP().goldenHour===0));racGainXP(1);sSpin();haptic(8);save();render();$('msg').textContent='Spinning…';
     let a,bb,c;
     if(Math.random()<0.08){a=bb=c=weightedSym();}else{a=weightedSym();bb=weightedSym();c=weightedSym();if(a===bb&&bb===c)c=SYMS[(SYMS.indexOf(c)+1)%SYMS.length];}
     if(earlySpins<EARLY_SPINS){var _paid=(a===bb&&bb===c)||[a,bb,c].filter(function(x){return x==='🪙';}).length>=2;
@@ -3932,7 +3958,7 @@ function save(){try{petBackup();}catch(e){}try{if(typeof secCheck==='function'){
   function racMult(){return 1+(racLvl-1)*0.02;}
   function racName(){try{var n=(proF&&proF.name?String(proF.name):'').replace(/^ +| +$/g,'');return n||'';}catch(e){return '';}}
   function racRender(){var e=$('racBadge');if(e){e.textContent='🦝 Lv '+racLvl;e.onclick=function(){var _rn=racName();popup('🦝',(_rn||'Raccoon')+' - Level '+racLvl,'Your coin earnings are boosted +'+Math.round((racMult()-1)*100)+'%. XP '+racXP+' / '+racNeed()+'. Every spin levels '+(_rn||'your raccoon')+' up - higher level, bigger coin payouts.','Got it');};}}
-  function racGainXP(n){n=Math.round(n*((typeof CP==='function')?CP().xpMult:1));racXP+=n;var up=false;while(racXP>=racNeed()){racXP-=racNeed();racLvl++;up=true;}racRender();save();if(up){var _rn=racName();popup('🦝',(_rn?_rn+' reached Level '+racLvl+'!':'Raccoon Level '+racLvl+'!'),(_rn?_rn+' leveled up! ':'Level up! ')+'Coin earnings now boosted +'+Math.round((racMult()-1)*100)+'%. Keep spinning to grow '+(_rn||'your raccoon')+'.','Nice!');}}
+  var _racFrac=0;function racGainXP(n){var _x=n*((typeof CP==='function')?CP().xpMult:1)+_racFrac;n=Math.floor(_x+1e-9);_racFrac=Math.max(0,_x-n);racXP+=n;var up=false;while(racXP>=racNeed()){racXP-=racNeed();racLvl++;up=true;}racRender();save();if(up){var _rn=racName();popup('🦝',(_rn?_rn+' reached Level '+racLvl+'!':'Raccoon Level '+racLvl+'!'),(_rn?_rn+' leveled up! ':'Level up! ')+'Coin earnings now boosted +'+Math.round((racMult()-1)*100)+'%. Keep spinning to grow '+(_rn||'your raccoon')+'.','Nice!');}}
   function treeScale(x){return (typeof bonus==='function')?Math.floor(bonus(x)):Math.floor(x);}
   function treeRate(){return Math.round(17*Math.pow(1.12,treeLvl-1));}
   function treeCap(){return treeRate()*180;}
